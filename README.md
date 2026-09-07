@@ -37,7 +37,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer will detect your keyboard, ask for your preferred threshold, and set up a systemd user service that starts on login.
+The installer will detect your keyboard, ask for your preferred threshold and (optionally) which keys to debounce, and set up a systemd user service that starts on login.
 
 ## Manual Usage
 
@@ -51,12 +51,31 @@ python3 kb-debounce.py
 # Target a specific keyboard by name
 python3 kb-debounce.py --name "BlackWidow"
 
-# Target by device path
+# Target by device path (see "Stable Device Paths" below)
 python3 kb-debounce.py --device /dev/input/event5
+python3 kb-debounce.py --device /dev/input/by-id/usb-My_Keyboard-event-kbd
 
 # Custom threshold (in ms)
 python3 kb-debounce.py --threshold 50
+
+# Debounce only specific keys; all others pass through untouched
+python3 kb-debounce.py --keys "r,t,space"
+python3 kb-debounce.py --keys "KEY_R,KEY_T"
 ```
+
+## Stable Device Paths
+
+`/dev/input/eventN` numbers shift on replug and reboot, so pass a persistent `/dev/input/by-id/` symlink to `--device` instead (`ls -l /dev/input/by-id/`). Composite keyboards expose one node per HID interface: use the plain `-event-kbd` node, not `-ifNN-event-kbd`, which carries only media/NKRO reports — targeting the latter starts without error but debounces nothing.
+
+## Selecting Keys
+
+By default every key is debounced. If only a couple of switches are worn, `--keys` restricts filtering to those keys and forwards everything else untouched:
+
+```bash
+python3 kb-debounce.py --keys "r,left-shift"
+```
+
+Keys are named by evdev key names, either in full (`KEY_R`, `BTN_LEFT`) or as bare shorthand (`r`, `leftshift`), case-insensitively. Unrecognised names are rejected at startup with a list of the offending entries. To see the evdev name for a key, run `sudo evtest` and press it.
 
 ## Useful Commands
 

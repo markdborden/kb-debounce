@@ -42,6 +42,8 @@ echo ""
 read -rp "Enter a name fragment to match your keyboard (or leave blank for auto-detect): " KB_NAME
 read -rp "Debounce threshold in ms (default: 75): " THRESHOLD
 THRESHOLD="${THRESHOLD:-75}"
+read -rp "Keys to debounce, comma-separated, e.g. 'r,t,space' (or leave blank for all keys): " \
+    KB_KEYS
 
 # Install script
 mkdir -p "$(dirname "$INSTALL_PATH")"
@@ -53,6 +55,9 @@ echo "Installed script to $INSTALL_PATH"
 EXEC_START="/usr/bin/python3 $INSTALL_PATH --threshold $THRESHOLD"
 if [ -n "$KB_NAME" ]; then
     EXEC_START="$EXEC_START --name '$KB_NAME'"
+fi
+if [ -n "$KB_KEYS" ]; then
+    EXEC_START="$EXEC_START --keys '$KB_KEYS'"
 fi
 
 # Create systemd service
