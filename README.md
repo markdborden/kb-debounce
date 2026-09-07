@@ -37,7 +37,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer will detect your keyboard, ask for your preferred threshold, and set up a systemd user service that starts on login.
+The installer will detect your keyboard, ask for your preferred threshold and (optionally) which keys to debounce, and set up a systemd user service that starts on login.
 
 ## Manual Usage
 
