@@ -51,8 +51,9 @@ python3 kb-debounce.py
 # Target a specific keyboard by name
 python3 kb-debounce.py --name "BlackWidow"
 
-# Target by device path
+# Target by device path (see "Stable Device Paths" below)
 python3 kb-debounce.py --device /dev/input/event5
+python3 kb-debounce.py --device /dev/input/by-id/usb-My_Keyboard-event-kbd
 
 # Custom threshold (in ms)
 python3 kb-debounce.py --threshold 50
@@ -61,6 +62,10 @@ python3 kb-debounce.py --threshold 50
 python3 kb-debounce.py --keys "r,t,space"
 python3 kb-debounce.py --keys "KEY_R,KEY_T"
 ```
+
+## Stable Device Paths
+
+`/dev/input/eventN` numbers shift on replug and reboot, so pass a persistent `/dev/input/by-id/` symlink to `--device` instead (`ls -l /dev/input/by-id/`). Composite keyboards expose one node per HID interface: use the plain `-event-kbd` node, not `-ifNN-event-kbd`, which carries only media/NKRO reports — targeting the latter starts without error but debounces nothing.
 
 ## Selecting Keys
 
