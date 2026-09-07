@@ -56,7 +56,21 @@ python3 kb-debounce.py --device /dev/input/event5
 
 # Custom threshold (in ms)
 python3 kb-debounce.py --threshold 50
+
+# Debounce only specific keys; all others pass through untouched
+python3 kb-debounce.py --keys "r,t,space"
+python3 kb-debounce.py --keys "KEY_R,KEY_T"
 ```
+
+## Selecting Keys
+
+By default every key is debounced. If only a couple of switches are worn, `--keys` restricts filtering to those keys and forwards everything else untouched:
+
+```bash
+python3 kb-debounce.py --keys "r,left-shift"
+```
+
+Keys are named by evdev key names, either in full (`KEY_R`, `BTN_LEFT`) or as bare shorthand (`r`, `leftshift`), case-insensitively. Unrecognised names are rejected at startup with a list of the offending entries. To see the evdev name for a key, run `sudo evtest` and press it.
 
 ## Useful Commands
 

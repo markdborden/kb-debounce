@@ -10,6 +10,9 @@ mechanical keyboards with worn switches.
 Only filters rapid duplicate presses. Normal typing, held-key repeats,
 and key-up events are unaffected.
 
+By default every key is debounced. Pass --keys to restrict filtering to
+specific keys; all other keys are then forwarded untouched.
+
 Requirements:
     - Python 3
     - python-evdev (pip install evdev)
@@ -25,6 +28,67 @@ from evdev import UInput, ecodes
 
 DEFAULT_DEBOUNCE_MS = 75
 DEFAULT_NAME_FRAGMENT = None
+DEFAULT_KEYS = None
+
+
+def resolve_keys(spec):
+    """ Resolve a comma-separated key spec into a set of evdev key codes.
+
+    Accepts full evdev names ("KEY_R", "BTN_LEFT") or bare shorthand ("r",
+    "leftshift"), case-insensitively. Hyphens are treated as underscores, so
+    "left-shift" works too.
+    """
+
+    codes = set()
+    unknown = []
+
+    for token in spec.split(","):
+        token = token.strip()
+
+        if not token:
+            continue
+
+        # Hyphens map to both "_" and ""
+
+        bases = (token.upper().replace("-", "_"), token.upper().replace("-", ""))
+
+        # Restrict lookups to the key/button namespace: ecodes.ecodes is a flat
+        # map, so an unprefixed lookup would happily resolve "ABS_X".
+
+        candidates = []
+
+        for base in bases:
+            if base.startswith(("KEY_", "BTN_")):
+                candidates.append(base)
+            else:
+                candidates += [f"KEY_{base}", f"BTN_{base}"]
+
+        for candidate in candidates:
+            if candidate in ecodes.ecodes:
+                codes.add(ecodes.ecodes[candidate])
+                break
+        else:
+            unknown.append(token)
+
+    if unknown:
+        raise argparse.ArgumentTypeError(
+            f"unknown key name(s): {', '.join(unknown)}"
+        )
+    if not codes:
+        raise argparse.ArgumentTypeError("no key names given")
+
+    return codes
+
+
+def key_name(code):
+    """Canonical evdev name for a key code, for display."""
+
+    name = ecodes.KEY.get(code) or ecodes.BTN.get(code)
+
+    if isinstance(name, list):
+        name = name[0]
+
+    return name or f"code {code}"
 
 
 def list_keyboards():
@@ -51,7 +115,7 @@ def find_keyboard(name_fragment=None):
     return None
 
 
-def run(debounce_ms, device_path=None, name_fragment=None):
+def run(debounce_ms, device_path=None, name_fragment=None, keys=None):
     if device_path:
         kbd = evdev.InputDevice(device_path)
     else:
@@ -64,6 +128,9 @@ def run(debounce_ms, device_path=None, name_fragment=None):
 
     print(f"Debouncing: {kbd.name} ({kbd.path}), threshold={debounce_ms}ms")
 
+    if keys is not None:
+        print(f"Filtering: {', '.join(sorted(key_name(c) for c in keys))}")
+
     ui = UInput.from_device(kbd, name=f"{kbd.name} (debounced)")
     kbd.grab()
 
@@ -72,7 +139,7 @@ def run(debounce_ms, device_path=None, name_fragment=None):
 
     try:
         for event in kbd.read_loop():
-            if event.type == ecodes.EV_KEY:
+            if event.type == ecodes.EV_KEY and (keys is None or event.code in keys):
                 key_event = evdev.categorize(event)
                 if key_event.keystate == evdev.KeyEvent.key_down:
                     now = time.monotonic()
@@ -107,6 +174,11 @@ if __name__ == "__main__":
         help="Match keyboard by name fragment, e.g. 'BlackWidow' or 'Corsair'"
     )
     parser.add_argument(
+        "-k", "--keys", type=resolve_keys, default=DEFAULT_KEYS,
+        help="Comma-separated keys to debounce, e.g. 'r,t,space' or "
+             "'KEY_R,KEY_T'. Default: all keys"
+    )
+    parser.add_argument(
         "--list", action="store_true",
         help="List available keyboard devices and exit"
     )
@@ -116,4 +188,4 @@ if __name__ == "__main__":
         list_keyboards()
         sys.exit(0)
 
-    run(args.threshold, args.device, args.name)
+    run(args.threshold, args.device, args.name, args.keys)
